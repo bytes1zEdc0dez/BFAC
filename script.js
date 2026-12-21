@@ -10,7 +10,7 @@ const ROLE_COLORS = {
     "Host": '#2D2D8D', // Cobalt
 };
 
-const APPS_SCRIPT_URL = 'https://script.google.com/a/macros/bostonfac.com/s/AKfycbyHBdIgYZGk8f296YmZaQ2yywadDI16EAl4hkx9RiZHGOOIHmrTcyB8IroqzU_otG8k/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwup3wJHnbq12U9hRW2fGU-B1M5Owzs5ZG42oSWkKK2MA24hS6qL174cj_ZjdrYwxfF/exec';
 const SHEET_SECRET = '285BFAC';
 let shifts = [];
 
