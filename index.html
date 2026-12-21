@@ -6,24 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BFAC Shift Scheduler Template</title>
   </head>
-  <body>
-    <div class="controls">
-      <input type="text" id="empName" placeholder="Employee Name">
-
-      <select id="shiftRole">
-        <option value="Staff">Staff</option>
-        <option value="Intern">Intern</option>
-        <option value="Front-Desk Volunteer">Front-Desk Volunteer</option>
-        <option value="Work-Exchange Volunteer">Work-Exchange Volunteer</option>
-        <option value="Host">Host</option>
-      </select>
-      
-      <select id="shiftDay"></select>
-      <select id="startTime"></select>
-      <select id="endTime"></select>
-      <button onclick="addShift()">Add Shift</button>
-    </div>
-
+  <body class="viewer mode" data-mode="viewer">
     <div class="schedule-container">
       <!-- Header row -->
       <div class="grid-header">Time</div>
