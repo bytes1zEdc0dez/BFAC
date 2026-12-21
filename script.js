@@ -211,9 +211,7 @@ function formatHour(h) {
     return h > 12 ? `${h - 12} PM` : h === 12 ? '12 PM' : `${h} AM`;
 }
 
-window.onload = async () => {
+window.addEventListener('load', function () {
     setupForm();
-    await loadShiftsFromCloud();
-};orm();
-    await loadShiftsFromCloud();
-};
+    loadShiftsFromCloud();
+});
