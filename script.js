@@ -3,14 +3,15 @@ const END_HOUR = 22;
 const ROW_HEIGHT = 40;
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const ROLE_COLORS = {
-  "Staff": '#2C89FA', //Blue
-  "Intern": '#E47FAE', //Pink
-  "Front-Desk Volunteer": '#EEC877', //Yellow
-  "Work-Exchange Volunteer": '#6FCA90', //Green
-  "Host": '#2D2D8D', //Cobalt
+    "Staff": '#2C89FA', // Blue
+    "Intern": '#E47FAE', // Pink
+    "Front-Desk Volunteer": '#EEC877', // Yellow
+    "Work-Exchange Volunteer": '#6FCA90', // Green
+    "Host": '#2D2D8D', // Cobalt
 };
 
-const API_URL = 'https://api.npoint.io/aec1bf60d4c4599b0737';
+const APPS_SCRIPT_URL = 'https://script.google.com/a/macros/bostonfac.com/s/AKfycbyHBdIgYZGk8f296YmZaQ2yywadDI16EAl4hkx9RiZHGOOIHmrTcyB8IroqzU_otG8k/exec';
+const SHEET_SECRET = '285BFAC';
 let shifts = [];
 
 function isAdminMode() {
@@ -54,41 +55,52 @@ function setupForm() {
         }
     }
 }
+
 async function loadShiftsFromCloud() {
+    const status = document.getElementById('saveStatus');
     try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error('Failed to fetch schedule');
+        const url = `${APPS_SCRIPT_URL}${APPS_SCRIPT_URL.includes('?') ? '&' : '?'}t=${Date.now()}`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Failed to fetch schedule (${response.status})`);
         const data = await response.json();
 
         shifts = Array.isArray(data.shifts) ? data.shifts : [];
         renderSchedule();
+        if (status && isAdminMode()) status.textContent = 'Loaded from Sheets';
     } catch (error) {
-        console.error('Error loading schedule from cloud:', error);
+        console.error('Error loading schedule from Google Sheets:', error);
+        if (status && isAdminMode()) status.textContent = 'Load failed';
     }
 }
 
-async function saveShiftsToCloud() {
+async function saveShiftsToSheet() {
     if (!isAdminMode()) return;
 
+    const status = document.getElementById('saveStatus');
+    if (status) status.textContent = 'Saving...';
+
     try {
-        const response = await fetch(API_URL, {
-            method: 'POST', // Verify whether your npoint bin expects POST or PUT
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ shifts }),
+        // text/plain avoids a browser CORS preflight block on Apps Script Web Apps
+        const response = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ secret: SHEET_SECRET, shifts }),
         });
 
-        if (!response.ok) {
-            throw new Error(`Save failed (${response.status})`);
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+            throw new Error(result.error || `HTTP ${response.status}`);
         }
-    } catch (error) {
-        console.error('Error saving schedule to cloud:', error);
-        alert('Could not save changes to the cloud. Use "Download JSON" as a backup.');
+
+        if (status) status.textContent = `Saved (${result.count ?? shifts.length})`;
+    } catch (err) {
+        console.error('Error saving to Google Sheets:', err);
+        if (status) status.textContent = 'Save failed';
+        alert('Could not save to Google Sheets. Use "Download JSON" as a backup.');
     }
 }
 
-async function addShift() {
+function addShift() {
     if (!isAdminMode()) return;
 
     const name = document.getElementById('empName').value.trim();
@@ -101,20 +113,23 @@ async function addShift() {
     if (start >= end) return alert('End time must be after start time.');
 
     const color = ROLE_COLORS[role] || '#787774';
-
     shifts.push({ id: Date.now(), name, role, day, start, end, color });
 
     renderSchedule();
     document.getElementById('empName').value = '';
-    await saveShiftsToCloud();
+
+    const status = document.getElementById('saveStatus');
+    if (status) status.textContent = 'Unsaved changes';
 }
 
-async function deleteShift(id) {
+function deleteShift(id) {
     if (!isAdminMode()) return;
 
     shifts = shifts.filter((s) => s.id !== id);
     renderSchedule();
-    await saveShiftsToCloud();
+
+    const status = document.getElementById('saveStatus');
+    if (status) status.textContent = 'Unsaved changes';
 }
 
 function downloadScheduleJson() {
@@ -130,7 +145,7 @@ function downloadScheduleJson() {
 }
 
 function renderSchedule() {
-    const isAdmin = document.body?.dataset?.mode === 'admin' && !document.body?.classList?.contains('viewer-mode');
+    const isAdmin = isAdminMode();
 
     for (let i = 0; i < 7; i++) {
         const col = document.getElementById(`day-${i}`);
@@ -191,11 +206,14 @@ function renderSchedule() {
         });
     });
 }
+
 function formatHour(h) {
-    return h > 12 ? `${h-12} PM` : h === 12 ? '12 PM' : `${h} AM`;
+    return h > 12 ? `${h - 12} PM` : h === 12 ? '12 PM' : `${h} AM`;
 }
 
 window.onload = async () => {
     setupForm();
+    await loadShiftsFromCloud();
+};orm();
     await loadShiftsFromCloud();
 };
