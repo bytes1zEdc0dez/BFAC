@@ -15,27 +15,38 @@ let shifts = [];
 
 function setupForm() {
     const daySelect = document.getElementById('shiftDay');
-    DAYS.forEach((day, index) => {
-        daySelect.options[daySelect.options.length] = new Option(day, index);
-    });
+    if (daySelect) {
+        DAYS.forEach((day, index) => {
+            daySelect.options[daySelect.options.length] = new Option(day, index);
+        });
+    }
 
     const startSelect = document.getElementById('startTime');
     const endSelect = document.getElementById('endTime');
     const timeTrack = document.getElementById('timeTrack');
 
-    for (let h = START_HOUR; h <= END_HOUR; h++) {
-        let displayTime = h > 12 ? `${h-12}:00 PM` : h === 12 ? '12:00 PM' : `${h}:00 AM`;
-        
-        if(h < END_HOUR) startSelect.options[startSelect.options.length] = new Option(displayTime, h);
-        if(h > START_HOUR) endSelect.options[endSelect.options.length] = new Option(displayTime, h);
+    if (timeTrack) {
+        timeTrack.innerHTML = '';
+    }
 
-        let label = document.createElement('div');
-        label.className = 'time-label';
-        label.innerText = displayTime;
-        timeTrack.appendChild(label);
+    for (let h = START_HOUR; h <= END_HOUR; h++) {
+        const displayTime = h > 12 ? `${h - 12}:00 PM` : h === 12 ? '12:00 PM' : `${h}:00 AM`;
+
+        if (h < END_HOUR && startSelect) {
+            startSelect.options[startSelect.options.length] = new Option(displayTime, h);
+        }
+        if (h > START_HOUR && endSelect) {
+            endSelect.options[endSelect.options.length] = new Option(displayTime, h);
+        }
+
+        if (timeTrack) {
+            const label = document.createElement('div');
+            label.className = 'time-label';
+            label.innerText = displayTime;
+            timeTrack.appendChild(label);
+        }
     }
 }
-
 async function loadShiftsFromCloud() {
   try {
     const response = await fetch(API_URL); 
@@ -73,31 +84,39 @@ function deleteShift(id) {
 }
 
 function renderSchedule() {
+    const isAdmin = document.body?.dataset?.mode === 'admin' && !document.body?.classList?.contains('viewer-mode');
+
     for (let i = 0; i < 7; i++) {
-        document.getElementById(`day-${i}`).innerHTML = '';
+        const col = document.getElementById(`day-${i}`);
+        if (col) col.innerHTML = '';
     }
 
     DAYS.forEach((_, dayIndex) => {
-        const dayShifts = shifts.filter(s => s.day === dayIndex)
-                                .sort((a, b) => a.start - b.start);
-        
+        const columnCanvas = document.getElementById(`day-${dayIndex}`);
+        if (!columnCanvas) return;
+
+        const dayShifts = shifts
+            .filter((s) => s.day === dayIndex)
+            .sort((a, b) => a.start - b.start);
+
         dayShifts.forEach((shift) => {
-            const columnCanvas = document.getElementById(`day-${shift.day}`);
-            
             const topPos = (shift.start - START_HOUR) * ROW_HEIGHT;
             const duration = shift.end - shift.start;
             const heightSize = duration * ROW_HEIGHT;
 
-            const overlaps = dayShifts.filter(s => s.id !== shift.id && (shift.start < s.end && shift.end > s.start));
-            
+            const overlaps = dayShifts.filter(
+                (s) => s.id !== shift.id && (shift.start < s.end && shift.end > s.start)
+            );
+
             let width = 96;
             let left = 2;
 
             if (overlaps.length > 0) {
-                const currentOverlapGroup = dayShifts.filter(s => (shift.start <s.end && shift.end > s.start));
+                const currentOverlapGroup = dayShifts.filter(
+                    (s) => (shift.start < s.end && shift.end > s.start)
+                );
                 width = 96 / currentOverlapGroup.length;
-                let laneIndex = currentOverlapGroup.indexOf(shift);
-
+                const laneIndex = currentOverlapGroup.indexOf(shift);
                 left = 2 + (laneIndex * width);
             }
 
@@ -109,15 +128,23 @@ function renderSchedule() {
             block.style.width = `${width}%`;
             block.style.left = `${left}%`;
 
-            block.innerHTML = `
-                <div><strong>${shift.name}</strong> (${shift.role})<br>${formatHour(shift.start)} - ${formatHour(shift.end)}</div>
-                <button class="delete-btn" onclick="deleteShift(${shift.id})">×</button>
-            `;
+            const details = document.createElement('div');
+            details.innerHTML = `<strong>${shift.name}</strong> (${shift.role})<br>${formatHour(shift.start)} - ${formatHour(shift.end)}`;
+            block.appendChild(details);
+
+            if (isAdmin) {
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.type = 'button';
+                deleteBtn.textContent = '×';
+                deleteBtn.onclick = () => deleteShift(shift.id);
+                block.appendChild(deleteBtn);
+            }
+
             columnCanvas.appendChild(block);
         });
     });
 }
-
 function formatHour(h) {
     return h > 12 ? `${h-12} PM` : h === 12 ? '12 PM' : `${h} AM`;
 }
