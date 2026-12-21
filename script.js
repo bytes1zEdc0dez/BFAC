@@ -13,6 +13,13 @@ const ROLE_COLORS = {
 const API_URL = 'https://api.npoint.io/aec1bf60d4c4599b0737';
 let shifts = [];
 
+function isAdminMode() {
+    return (
+        document.body?.dataset?.mode === 'admin' &&
+        !document.body?.classList?.contains('viewer-mode')
+    );
+}
+
 function setupForm() {
     const daySelect = document.getElementById('shiftDay');
     if (daySelect) {
@@ -48,24 +55,47 @@ function setupForm() {
     }
 }
 async function loadShiftsFromCloud() {
-  try {
-    const response = await fetch(API_URL); 
-    if (!response.ok) throw new Error('Failed to fetch schedule');
-    const data = await response.json();
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) throw new Error('Failed to fetch schedule');
+        const data = await response.json();
 
-    shifts = data.shifts || [];
-    renderSchedule();
-  } catch (error) {
-    console.error('Error loading schedule from cloud:', error);
-  }
+        shifts = Array.isArray(data.shifts) ? data.shifts : [];
+        renderSchedule();
+    } catch (error) {
+        console.error('Error loading schedule from cloud:', error);
+    }
 }
 
-function addShift() {
+async function saveShiftsToCloud() {
+    if (!isAdminMode()) return;
+
+    try {
+        const response = await fetch(API_URL, {
+            method: 'POST', // Verify whether your npoint bin expects POST or PUT
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ shifts }),
+        });
+
+        if (!response.ok) {
+            throw new Error(`Save failed (${response.status})`);
+        }
+    } catch (error) {
+        console.error('Error saving schedule to cloud:', error);
+        alert('Could not save changes to the cloud. Use "Download JSON" as a backup.');
+    }
+}
+
+async function addShift() {
+    if (!isAdminMode()) return;
+
     const name = document.getElementById('empName').value.trim();
     const role = document.getElementById('shiftRole').value;
-    const day = parseInt(document.getElementById('shiftDay').value);
-    const start = parseInt(document.getElementById('startTime').value);
-    const end = parseInt(document.getElementById('endTime').value);
+    const day = parseInt(document.getElementById('shiftDay').value, 10);
+    const start = parseInt(document.getElementById('startTime').value, 10);
+    const end = parseInt(document.getElementById('endTime').value, 10);
 
     if (!name) return alert('Please enter an employee name.');
     if (start >= end) return alert('End time must be after start time.');
@@ -76,11 +106,27 @@ function addShift() {
 
     renderSchedule();
     document.getElementById('empName').value = '';
+    await saveShiftsToCloud();
 }
 
-function deleteShift(id) {
-    shifts = shifts.filter(s => s.id !== id);
+async function deleteShift(id) {
+    if (!isAdminMode()) return;
+
+    shifts = shifts.filter((s) => s.id !== id);
     renderSchedule();
+    await saveShiftsToCloud();
+}
+
+function downloadScheduleJson() {
+    const blob = new Blob([JSON.stringify({ shifts }, null, 2)], {
+        type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'schedule.json';
+    link.click();
+    URL.revokeObjectURL(url);
 }
 
 function renderSchedule() {
