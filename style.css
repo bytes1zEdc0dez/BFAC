@@ -119,3 +119,13 @@ body.viewer-mode .controls,
 body.viewer-mode .delete-btn {
   display: none;
 }
+
+.viewer-toolbar {
+    margin-bottom: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: #f7f7f5;
+    padding: 10px 12px;
+    border-radius: 8px;
+}
