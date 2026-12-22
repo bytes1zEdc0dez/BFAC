@@ -13,12 +13,18 @@ const ROLE_COLORS = {
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwup3wJHnbq12U9hRW2fGU-B1M5Owzs5ZG42oSWkKK2MA24hS6qL174cj_ZjdrYwxfF/exec';
 const SHEET_SECRET = '285BFAC';
 let shifts = [];
+let selectedRoleFilter = 'ALL';
 
 function isAdminMode() {
     return (
         document.body?.dataset?.mode === 'admin' &&
         !document.body?.classList?.contains('viewer-mode')
     );
+}
+
+function setRoleFilter(role) {
+    selectedRoleFilter = role || 'ALL';
+    renderSchedule();
 }
 
 function setupForm() {
@@ -146,6 +152,9 @@ function downloadScheduleJson() {
 
 function renderSchedule() {
     const isAdmin = isAdminMode();
+    const visibleShifts = selectedRoleFilter === 'ALL'
+        ? shifts
+        : shifts.filter((s) => s.role === selectedRoleFilter);
 
     for (let i = 0; i < 7; i++) {
         const col = document.getElementById(`day-${i}`);
@@ -156,7 +165,7 @@ function renderSchedule() {
         const columnCanvas = document.getElementById(`day-${dayIndex}`);
         if (!columnCanvas) return;
 
-        const dayShifts = shifts
+        const dayShifts = visibleShifts
             .filter((s) => s.day === dayIndex)
             .sort((a, b) => a.start - b.start);
 
