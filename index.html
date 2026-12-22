@@ -7,6 +7,18 @@
     <title>BFAC Shift Scheduler Template</title>
   </head>
   <body class="viewer mode" data-mode="viewer">
+    <div class="viewer-toolbar">
+      <label for="roleFilter">Filter by role:</label>
+      <select id="roleFilter" onchange="setRoleFilter(this.value)">
+        <option value="ALL">All Roles</option>
+        <option value="Staff">Staff</option>
+        <option value="Intern">Intern</option>
+        <option value="Front-Desk Volunteer">Front-Desk Volunteer</option>
+        <option value="Work-Exchange Volunteer">Work-Exchange Volunteer</option>
+        <option value="Host">Host</option>
+      </select>
+    </div>
+    
     <div class="schedule-container">
       <!-- Header row -->
       <div class="grid-header">Time</div>
